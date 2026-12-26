@@ -237,9 +237,9 @@ function monthly(reports){
   const rows=Object.keys(m).sort().slice(-4).filter(k=>m[k].all).map(k=>{const p=Math.round(m[k].in/m[k].all*100);
     const bar=el('div',{className:'bar'},el('i'));bar.firstChild.style.width=p+'%';
     return el('div',{className:'item'},el('div',{className:'grow'},t('',Number(k.slice(5))+'월 · '+p+'%'),bar))});
-  return rows.length?[el('h2',{textContent:'월별 출석 흐름'}),group(rows)]:[];
+  return [el('h2',{textContent:'월별 출석 흐름'}),group(rows,'보고가 쌓이면 달마다 출석률이 보여요.')];
 }
-const section=(title,rows)=>rows.length?[el('h2',{textContent:title}),group(rows)]:[];
+const section=(title,rows,empty)=>[el('h2',{textContent:title}),group(rows,empty)];
 function main(){
   const groups=Object.keys(S.groups).sort((a,b)=>a.localeCompare(b,'ko')),end=addDays(week,6);
   const inWeek=groups.map(g=>[g,reportsOf(g).filter(r=>r.date>=week&&r.date<=end)]);
@@ -247,7 +247,7 @@ function main(){
   const total=sent.reduce((n,[g,rs])=>{const c=count(rs[0]);return {in:n.in+c.in,all:n.all+c.all}},{in:0,all:0});
   const paste=el('textarea',{rows:5,value:draft,ariaLabel:'순장 보고 붙여넣기',placeholder:'순장이 보낸 "[순모임 보고]" 글을 붙여넣으세요. 여러 개를 한 번에 넣어도 돼요.',oninput:()=>draft=paste.value});
   return [el('header',{},el('h1',{textContent:'청년부 순 현황'})),
-    ...section('💛 챙길 사람',careList().map(careRow)),...section('🌱 새가족',newcomers().map(careRow)),...section('🎂 2주 안의 생일',birthdays().map(x=>el('div',{className:'item'},t('',x.text)))),
+    ...section('💛 챙길 사람',careList().map(careRow),'도움 요청이나 2번 이상 연속 결석한 순원이 여기에 떠요.'),...section('🌱 새가족',newcomers().map(careRow),'순장이 새가족으로 표시한 순원이 여기에 떠요.'),...section('🎂 2주 안의 생일',birthdays().map(x=>el('div',{className:'item'},t('',x.text))),'2주 안에 생일인 순원이 여기에 떠요.'),
     paste,btn('📥 보고 담기',take,'pri wide'),t('sub',notice,'p'),
     el('div',{className:'group daybox'},el('div',{className:'dayrow'},el('button',{type:'button',textContent:'◀',ariaLabel:'지난 주',onclick:()=>{week=addDays(week,-7);notice='';render()}}),t('daytext',[week,end].map(s=>Number(s.slice(5,7))+'/'+Number(s.slice(8))).join(' ~ ')),el('button',{type:'button',textContent:'▶',ariaLabel:'다음 주',onclick:()=>{week=addDays(week,7);notice='';render()}})),
       t('daytext',sent.length?'참석 '+total.in+' / '+total.all+'명':'이 주는 보고가 없어요'),
