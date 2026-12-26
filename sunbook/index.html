@@ -113,6 +113,8 @@ button.male[aria-pressed=true]{background:#2f6fc4;border-color:#2f6fc4;color:#ff
 button.female[aria-pressed=true]{background:#c4476e;border-color:#c4476e;color:#fff;box-shadow:0 4px 0 #8f2f4e}
 input[type=checkbox]{width:20px;height:20px;margin:0 6px 0 0;vertical-align:middle}
 dialog{max-height:calc(100% - 24px);overflow:auto}
+button.ask{background:#f4efff;border-color:#b49ee0;color:#5b3f99;margin-top:8px}
+button.ask[aria-pressed=true]{background:#6b4db3;border-color:#6b4db3;color:#fff;box-shadow:0 4px 0 #4b347f}
 </style>
 <style>
 .church{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 20px 16px;background:linear-gradient(120deg,#1c6fc4,#6a4bb0 60%,#8c4182);color:#fff;border-radius:0 0 26px 26px;border-bottom:4px solid #ffb21a}
@@ -308,6 +310,9 @@ function birthField(p){
 function genderPick(p){
   const seg=el('div',{className:'seg'},...[['m','💙 남자','male'],['f','💗 여자','female']].map(([k,s,c])=>{const x=btn(s,()=>{p.g=k;save();render()},c);x.setAttribute('aria-pressed',p.g===k);return x}));
   return el('div',{},p.g?null:t('sub','👇 남자인지 여자인지 골라 주세요.','p'),seg)}
+function newcomer(p){
+  const on=btn(p.since?'🌱 새가족 (다시 누르면 해제)':'🌱 새가족으로 표시',()=>{p.since=p.since?'':today();save();render()},'wide ask');on.setAttribute('aria-pressed',!!p.since);
+  return el('div',{},on,p.since?el('label',{textContent:'처음 온 날 (8주 동안 목사님께 알려요)'},dateInput(p.since,'처음 온 날',v=>{p.since=v;save()})):null)}
 function person(p){
   const np=el('input',{placeholder:'새 기도제목',maxLength:120,ariaLabel:'새 기도제목'});
   const tools=q=>{let armed=false;
@@ -316,19 +321,30 @@ function person(p){
     return el('div',{className:'two'},edit,del)};
   const prayers=p.prayers.map(q=>el('div',{className:'item'},el('div',{className:'grow'},t('ptext'+(q.done?' done':''),q.t),dateInput(q.d,'기도제목 날짜',v=>{q.d=v;save()}),q.done?t('sub','응답'):null,tools(q)),btn(q.done?'↩ 되돌리기':'🙌 응답',()=>{q.done=!q.done;save();render()},q.done?'undo':'ok')));
   const notes=past().filter(d=>S.meetings[d].att[p.id]||S.meetings[d].memo[p.id]).slice(0,8).map(d=>el('div',{className:'item'},el('div',{className:'grow'},t('sub',d+(S.meetings[d].att[p.id]?' · '+{o:'출석',l:'지각',x:'결석'}[S.meetings[d].att[p.id]]:'')),t('',S.meetings[d].memo[p.id]||''))));
-  let armed=false;const del=btn('이 순원 삭제',()=>{if(!armed){armed=true;del.textContent='한 번 더 누르면 삭제돼요';return}S.members=S.members.filter(x=>x!==p);for(const g of Object.values(S.meetings)){delete g.att[p.id];delete g.memo[p.id]}save();go(1)},'wide del');
+  let armed=false;const del=btn('이 순원 삭제',()=>{if(!armed){armed=true;del.textContent='한 번 더 누르면 삭제돼요';return}S.members=S.members.filter(x=>x!==p);for(const g of Object.values(S.meetings)){delete g.att[p.id];delete g.memo[p.id];if(g.help)delete g.help[p.id]}save();go(1)},'wide del');
   const more=el('details',{open:!!(p.birth||p.event||p.info)},el('summary',{textContent:'➕ 이름 · 생일 · 중요한 일 적기'}),
     field('이름',p.name,v=>{if(v.trim())p.name=v.trim()}),field('인사말에서 부르는 이름 (비우면 이름 그대로)',p.nick,v=>p.nick=v.trim(),'예) 서연'),birthField(p),field('중요한 일',p.eventName,v=>p.eventName=v,'예) 면접, 시험'),field('그 날짜',p.event,v=>p.event=v,'','date'),
     field('알아두면 좋은 것',p.info,v=>p.info=v,'예) 답장이 느린 편, 취업 질문은 조심','area'));
-  return [el('header',{},btn('‹ 순원',()=>go(1))),el('header',{},el('h1',{textContent:p.name}),face(p)),t('sub',ago(p)+attendance(p.id),'p'),genderPick(p),el('label',{textContent:'마지막 연락한 날'},dateInput(p.last,'마지막 연락한 날',v=>{p.last=v;save();render()})),btn('오늘 연락했어요',()=>contacted(p),'pri wide'),btn('💌 인사말 보기',()=>greet(p),'wide'),
+  return [el('header',{},btn('‹ 순원',()=>go(1))),el('header',{},el('h1',{textContent:p.name}),face(p)),t('sub',ago(p)+attendance(p.id),'p'),genderPick(p),newcomer(p),el('label',{textContent:'마지막 연락한 날'},dateInput(p.last,'마지막 연락한 날',v=>{p.last=v;save();render()})),btn('오늘 연락했어요',()=>contacted(p),'pri wide'),btn('💌 인사말 보기',()=>greet(p),'wide'),
     el('h2',{textContent:'기도제목'}),el('form',{className:'add',onsubmit:e=>{e.preventDefault();const v=np.value.trim();if(!v)return;p.prayers.unshift({t:v,d:today(),done:false});save();render()}},np,el('button',{type:'submit',textContent:'추가'})),
     el('p'),prayers.length?group(prayers):null,more,notes.length?el('h2',{textContent:'모임에서 적은 것'}):null,notes.length?group(notes):null,del];
 }
+function birthSoon(v,from){
+  const m=parseBirth(v);if(!m)return'';
+  for(let i=0;i<14;i++){const d=new Date(from+'T12:00');d.setDate(d.getDate()+i);if(d.getMonth()+1===+m[1]&&d.getDate()===+m[2])return (+m[1])+'/'+(+m[2])}
+  return'';
+}
 function reportText(k,withMemo){
-  const m=S.meetings[k],one=s=>String(s||'').replace(/\s*\n\s*/g,' / ').trim();
-  const names=v=>S.members.filter(p=>m.att[p.id]===v).map(p=>p.name.replace(/,/g,' ')).join(', ');
-  const out=['[순모임 보고]','순: '+(S.group||''),'날짜: '+k,'출석: '+names('o'),'지각: '+names('l'),'결석: '+names('x'),'표시 안 함: '+names(undefined),'나눔: '+one(m.note)];
-  if(withMemo){out.push('메모:');S.members.forEach(p=>{if(m.memo[p.id])out.push('- '+p.name+': '+one(m.memo[p.id]))})}
+  const m=S.meetings[k],one=s=>String(s||'').replace(/\s*\n\s*/g,' / ').trim(),nm=p=>p.name.replace(/[,:]/g,' ');
+  const pick=fn=>S.members.filter(fn).map(nm).join(', ');
+  const help=pick(p=>m.help&&m.help[p.id]),fresh=pick(p=>p.since&&diff(k,p.since)>=-6&&diff(k,p.since)<56);
+  const birth=S.members.map(p=>{const d=birthSoon(p.birth,k);return d?nm(p)+' '+d:''}).filter(Boolean).join(', ');
+  const out=['[순모임 보고]','순: '+(S.group||''),'날짜: '+k,'출석: '+pick(p=>m.att[p.id]==='o'),'지각: '+pick(p=>m.att[p.id]==='l'),'결석: '+pick(p=>m.att[p.id]==='x'),'표시 안 함: '+pick(p=>!m.att[p.id])];
+  if(help)out.push('목사님 도움: '+help);
+  if(fresh)out.push('새가족: '+fresh);
+  if(birth)out.push('생일: '+birth);
+  out.push('나눔: '+one(m.note));
+  if(withMemo){out.push('메모:');S.members.forEach(p=>{if(m.memo[p.id])out.push('- '+nm(p)+': '+one(m.memo[p.id]))})}
   out.push('(보고 끝)');return out.join('\n');
 }
 function report(k){
@@ -340,7 +356,7 @@ function report(k){
     else if(!block.test(box.value)){const m=reportText(k,true).match(block);if(m)box.value=box.value.replace(/\n\(보고 끝\)/,()=>m[0]+'\n(보고 끝)')}};
   const name=el('input',{value:S.group||'',maxLength:20,placeholder:'예) 민수 순',oninput:()=>{S.group=name.value.trim();save();box.value=box.value.replace(/^순:.*$/m,()=>'순: '+S.group)}});
   const d=el('dialog',{onclose:()=>d.remove()},el('h2',{textContent:'목사님께 보낼 내용'}),el('label',{textContent:'우리 순 이름 (순장 이름으로 적으면 안 겹쳐요)'},name),
-    el('label',{className:'check'},check,' 순원별 한 줄 메모도 넣기'),box,t('sub','기도제목은 들어가지 않아요. 빼고 싶은 말은 지워도 돼요.','p'),
+    el('label',{className:'check'},check,' 순원별 한 줄 메모도 넣기'),box,t('sub','기도제목은 들어가지 않아요. 도움 요청·새가족·가까운 생일은 있으면 들어가요. 빼고 싶은 말은 지워도 돼요.','p'),box.value.includes('목사님 도움:')?el('p',{className:'notice',textContent:'도움 요청이 들어 있어요. 단톡방 말고 목사님 개인 카톡으로만 보내세요. 사유는 직접 말씀드려 주세요.'}):null,
     el('div',{className:'two'},btn('닫기',()=>d.close()),btn('📋 복사하기',async()=>{
       if(!S.group){msg.textContent='우리 순 이름을 먼저 적어 주세요.';name.focus();return}
       msg.textContent=await copy(box.value,'복사했어요.')?'복사했어요! 목사님 카톡방에 붙여넣어 보내세요.':'자동 복사가 안 됐어요. 위 글자를 전체 선택해서 복사해 주세요.'},'pri')),msg);
@@ -351,8 +367,8 @@ function removeMeeting(k,button){
   const old=S.meetings[k];delete S.meetings[k];save();render();say(k+' 기록을 지웠어요.',()=>{S.meetings[k]=old;save();render()});
 }
 function meeting(){
-  const g=S.meetings[date]||{att:{},memo:{}};
-  const keep=()=>{if(Object.keys(g.att).length||Object.values(g.memo).some(Boolean)||g.note)S.meetings[date]=g;else delete S.meetings[date];save();if(!actions.firstChild===!!S.meetings[date])refresh()};
+  const g=S.meetings[date]||{att:{},memo:{}};g.help=g.help||{};
+  const keep=()=>{if(Object.keys(g.att).length||Object.values(g.memo).some(Boolean)||Object.values(g.help).some(Boolean)||g.note)S.meetings[date]=g;else delete S.meetings[date];save();if(!actions.firstChild===!!S.meetings[date])refresh()};
   const pick=v=>{date=v;render()};
   const shift=n=>{const x=new Date(date+'T12:00');x.setDate(x.getDate()+n);pick(iso(x))};
   const sunday=(()=>{const x=new Date();x.setDate(x.getDate()-x.getDay());return iso(x)})();
@@ -367,7 +383,8 @@ function meeting(){
   const rows=S.members.map(p=>{
     const seg=el('div',{className:'seg'},...[['o','출석'],['l','지각'],['x','결석']].map(([k,s])=>{const b=btn(({o:'⭕ ',l:'🕒 ',x:'✖ '})[k]+s,()=>{if(g.att[p.id]===k)delete g.att[p.id];else g.att[p.id]=k;keep();[...seg.children].forEach(c=>c.setAttribute('aria-pressed',c===b&&g.att[p.id]===k))});b.className=({o:'ok',l:'late',x:'no'})[k];b.setAttribute('aria-pressed',g.att[p.id]===k);return b}));
     const memo=el('input',{value:g.memo[p.id]||'',placeholder:'한 줄 메모 (선택)',maxLength:80,ariaLabel:p.name+' 메모',oninput:()=>{g.memo[p.id]=memo.value;keep()}});
-    return el('div',{className:'item'},el('div',{className:'grow'},t('name',p.name,'span'),seg,memo));
+    const ask=btn('🙋 목사님 도움 필요',()=>{if(g.help[p.id])delete g.help[p.id];else g.help[p.id]=true;keep();ask.setAttribute('aria-pressed',!!g.help[p.id])},'small ask');ask.setAttribute('aria-pressed',!!g.help[p.id]);
+    return el('div',{className:'item'},el('div',{className:'grow'},t('name',p.name,'span'),seg,memo,ask));
   });
   const all=btn('⭕ 모두 출석으로 표시',()=>{S.members.forEach(p=>{if(!g.att[p.id])g.att[p.id]='o'});keep();render()},'ok');
   const history=past().filter(k=>k!==date).slice(0,8).map(k=>{const v=Object.values(S.meetings[k].att);return el('div',{className:'item'},el('button',{type:'button',className:'tap',onclick:()=>{date=k;render();scrollTo(0,0)}},t('name',k,'span'),t('sub',(v.length?'참석 '+v.filter(x=>x!=='x').length+'/'+v.length+'명':'메모만 있어요')+(S.meetings[k].note?' · '+S.meetings[k].note:''))),btn('🗑 지우기',e=>removeMeeting(k,e.currentTarget),'small del'))});
@@ -386,18 +403,18 @@ function meeting(){
 const str=v=>typeof v==='string'?v:'';
 function parseBackup(text){
   const d=JSON.parse(text),list=Array.isArray(d)?d:d.members;
-  const members=list.filter(m=>m&&/^p\w+$/.test(m.id)&&str(m.name)).map(m=>({id:m.id,name:m.name,g:m.g==='m'||m.g==='f'?m.g:'',nick:str(m.nick),polite:!!m.polite,birth:str(m.birth),event:str(m.event),eventName:str(m.eventName),last:str(m.last),
+  const members=list.filter(m=>m&&/^p\w+$/.test(m.id)&&str(m.name)).map(m=>({id:m.id,name:m.name,since:str(m.since),g:m.g==='m'||m.g==='f'?m.g:'',nick:str(m.nick),polite:!!m.polite,birth:str(m.birth),event:str(m.event),eventName:str(m.eventName),last:str(m.last),
     info:[m.info,m.tags,m.care,m.contact,m.help,m.memo].map(str).filter(Boolean).join(' / '),
     prayers:(Array.isArray(m.prayers)?m.prayers:[]).filter(q=>q&&str(q.t)).map(q=>({t:q.t,d:str(q.d),done:!!q.done}))}));
   if(!members.length)throw 0;
-  const meetings={};for(const [k,v] of Object.entries(d.meetings||{}))if(/^\d{4}-\d\d-\d\d$/.test(k)&&v)meetings[k]={att:v.att||{},memo:v.memo||{},note:str(v.note)};
+  const meetings={};for(const [k,v] of Object.entries(d.meetings||{}))if(/^\d{4}-\d\d-\d\d$/.test(k)&&v)meetings[k]={att:v.att||{},memo:v.memo||{},help:v.help||{},note:str(v.note)};
   return str(d.group)?{members,meetings,group:d.group}:{members,meetings};
 }
 const steps=list=>el('ol',{className:'group steps'},...list.map(s=>el('li',{textContent:s})));
 function guide(){
   const start=()=>{S.seen=true;save();go(S.members.length?0:1)};
   return [el('header',{},el('h1',{textContent:'이렇게 써요'})),hero(),
-    steps(['"순원"에서 이름을 추가해요. 생일과 기도제목은 천천히 적어도 돼요.','모임이 끝나면 "모임"에서 출석을 누르고, 기억할 것을 한 줄 적어요. 1분이면 돼요.','주중에 "오늘"을 열고, 보이는 사람에게 안부를 보낸 뒤 "연락했어요"를 눌러요.','순원이 기도제목을 카톡으로 보내면, 복사해서 "순원" → "기도제목 한번에 적기"에 붙여넣어요.','목사님께 보고할 때는 "모임" 아래의 "목사님께 보내기"를 눌러 복사해요.']),
+    steps(['"순원"에서 이름을 추가해요. 생일과 기도제목은 천천히 적어도 돼요.','모임이 끝나면 "모임"에서 출석을 누르고, 기억할 것을 한 줄 적어요. 1분이면 돼요.','주중에 "오늘"을 열고, 보이는 사람에게 안부를 보낸 뒤 "연락했어요"를 눌러요.','순원이 기도제목을 카톡으로 보내면, 복사해서 "순원" → "기도제목 한번에 적기"에 붙여넣어요.','목사님께 보고할 때는 "모임" 아래의 "목사님께 보내기"를 눌러 복사해요. 심방이나 상담이 필요한 순원은 "목사님 도움 필요"를 눌러 두세요.']),
     btn('시작하기',start,'pri wide'),btn('📦 백업하는 법 (기록 지키기)',()=>{S.seen=true;go(0,'backup')},'wide'),
     el('h2',{textContent:'내 기록은 어디에?'}),
     t('sub','지금 쓰는 핸드폰의 이 브라우저에만 저장돼요. 다른 순장은 내 기록을 볼 수 없어요. 실명 대신 별명을 쓰고, 민감한 기도제목은 짧게 적어 주세요.','p'),el('p',{className:'notice',textContent:'아이폰은 오래(7일 이상) 안 열면 기록이 지워질 수 있어요. 처음 적기 전에 Safari의 공유 버튼에서 "홈 화면에 추가"를 하고, 늘 그 아이콘으로 열어 주세요. 브라우저를 섞어 쓰면 기록이 안 보여요.'})];

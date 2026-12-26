@@ -113,6 +113,8 @@ button.male[aria-pressed=true]{background:#2f6fc4;border-color:#2f6fc4;color:#ff
 button.female[aria-pressed=true]{background:#c4476e;border-color:#c4476e;color:#fff;box-shadow:0 4px 0 #8f2f4e}
 input[type=checkbox]{width:20px;height:20px;margin:0 6px 0 0;vertical-align:middle}
 dialog{max-height:calc(100% - 24px);overflow:auto}
+.bar{height:10px;border-radius:99px;background:#f0e6da;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:#5cb531;border-radius:99px}
 </style>
 <style>
 .church{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 20px 16px;background:linear-gradient(120deg,#1c6fc4,#6a4bb0 60%,#8c4182);color:#fff;border-radius:0 0 26px 26px;border-bottom:4px solid #ffb21a}
@@ -142,9 +144,10 @@ h2::before{content:'✦ ';color:#e59710}
 <main id="app"></main>
 <script>
 const $=id=>document.getElementById(id),KEY='sun-pastor';
-let S={groups:{}},broken=false,warn='',view=null,week,draft='',notice='';
+let S={groups:{},care:{}},broken=false,warn='',view=null,week,draft='',notice='';
 try{const raw=localStorage.getItem(KEY);if(raw){try{Object.assign(S,JSON.parse(raw))}catch(e){broken=true;warn='저장된 기록을 읽지 못했어요. 덮어쓰지 않도록 저장을 멈췄어요.'}}}
 catch(e){broken=true;warn='이 브라우저는 저장이 안 돼요. Safari나 Chrome으로 열어 주세요.'}
+S.care=S.care||{};
 function save(){if(broken)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){warn='저장하지 못했어요. 아래에서 백업해 주세요.'}}
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const monday=s=>{const d=s?new Date(s+'T12:00'):new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return iso(d)};
@@ -162,13 +165,13 @@ function parse(text){
   for(let line of text.split(/\r?\n/)){
     line=line.replace(/^\[[^\]]+\] \[(오전|오후) ?\d{1,2}:\d\d\] /,'').trim();
     line=line.replace(/^\d{4}년 \d+월 \d+일 (오전|오후) \d+:\d\d, [^:]+ : /,'');
-    if(line.includes('[순모임 보고]')){if(cur)open++;cur={group:'',date:'',yes:[],late:[],no:[],none:[],note:'',memos:[]};last=null;continue}
+    if(line.includes('[순모임 보고]')){if(cur)open++;cur={group:'',date:'',yes:[],late:[],no:[],none:[],help:[],newc:[],birth:[],note:'',memos:[]};last=null;continue}
     if(!cur)continue;
     if(line.startsWith('(보고 끝)')){if(cur.group&&/^\d{4}-\d\d-\d\d$/.test(cur.date))found.push(cur);else open++;cur=null;continue}
-    const m=/^(순|날짜|출석|지각|결석|표시 안 함|나눔|메모)\s*:\s*(.*)$/.exec(line);
+    const m=/^(순|날짜|출석|지각|결석|표시 안 함|목사님 도움|새가족|생일|나눔|메모)\s*:\s*(.*)$/.exec(line);
     if(m){const v=m[2].trim();last=m[1];
       if(m[1]==='순')cur.group=v.slice(0,20);else if(m[1]==='날짜')cur.date=v;else if(m[1]==='나눔')cur.note=v;
-      else if(m[1]!=='메모')cur[{'출석':'yes','지각':'late','결석':'no','표시 안 함':'none'}[m[1]]]=names(v);continue}
+      else if(m[1]!=='메모')cur[{'출석':'yes','지각':'late','결석':'no','표시 안 함':'none','목사님 도움':'help','새가족':'newc','생일':'birth'}[m[1]]]=names(v);continue}
     if(!line)continue;
     if(last==='메모'){const x=/^-\s*([^:]+):\s*(.*)$/.exec(line);if(x)cur.memos.push({n:x[1].trim(),t:x[2]});else if(cur.memos.length)cur.memos[cur.memos.length-1].t+=' '+line}
     else if(last==='나눔')cur.note+=' '+line;
@@ -186,31 +189,79 @@ function take(){
 const reportsOf=g=>Object.values(S.groups[g]).sort((a,b)=>b.date.localeCompare(a.date));
 const count=r=>({in:r.yes.length+r.late.length,all:r.yes.length+r.late.length+r.no.length+r.none.length});
 function detailRows(r){
-  return [r.late.length?t('sub','🕒 지각: '+r.late.join(', ')):null,r.no.length?t('sub','✖ 결석: '+r.no.join(', ')):null,r.none.length?t('sub','표시 안 함: '+r.none.join(', ')):null,
+  return [(r.help||[]).length?t('sub','🙋 도움 요청: '+r.help.join(', ')):null,(r.newc||[]).length?t('sub','🌱 새가족: '+r.newc.join(', ')):null,(r.birth||[]).length?t('sub','🎂 생일: '+r.birth.join(', ')):null,r.late.length?t('sub','🕒 지각: '+r.late.join(', ')):null,r.no.length?t('sub','✖ 결석: '+r.no.join(', ')):null,r.none.length?t('sub','표시 안 함: '+r.none.join(', ')):null,
     r.note?t('','💬 '+r.note):null,...r.memos.map(m=>t('sub','· '+m.n+': '+m.t))];
 }
+const todayIso=()=>iso(new Date());
+const short=s=>Number(s.slice(5,7))+'/'+Number(s.slice(8));
+// 챙길 사람: 보고 있는 주와 상관없이 가장 최근 상태
+function careList(){
+  const out=[];
+  for(const g of Object.keys(S.groups)){
+    const rs=reportsOf(g),people=new Set(rs.flatMap(r=>[...(r.help||[]),...r.no]));
+    for(const n of people){
+      const key=g+'|'+n,log=S.care[key]||[],last=log[log.length-1];
+      const asked=(rs.find(r=>(r.help||[]).includes(n))||{}).date;
+      let miss=0;for(const r of rs){if(r.no.includes(n))miss++;else if(!r.none.includes(n))break}
+      const open=asked&&!(last&&last.d>=asked),recent=last&&(new Date(todayIso())-new Date(last.d))/864e5<=7;
+      if(!open&&miss<2&&!(asked&&recent))continue;
+      const chips=[];if(open)chips.push('🙋 도움 요청 '+short(asked));else if(asked&&recent)chips.push('🙋 도움 요청했음');
+      if(miss>=3)chips.push('3번 이상 연속 결석');else if(miss===2)chips.push('2번 연속 결석');
+      const done=!open&&!!last&&(miss<2||last.d>=rs[0].date);
+      out.push({g,n,key,chips,done,rank:(done?10:0)+(open?0:miss>=3?1:2)});
+    }
+  }
+  return out.sort((a,b)=>a.rank-b.rank||a.g.localeCompare(b.g,'ko')||a.n.localeCompare(b.n,'ko'));
+}
+function careRow(x){
+  const log=S.care[x.key]||[],last=log[log.length-1];
+  const act=kind=>{const on=last&&last.d===todayIso()&&last.t===kind;
+    const b=btn(kind==='연락'?'✓ 연락함':'🏠 심방함',()=>{const l=S.care[x.key]||[];if(on)l.pop();else l.push({t:kind,d:todayIso()});S.care[x.key]=l;save();render()},'small ok');b.setAttribute('aria-pressed',!!on);return b};
+  return el('div',{className:'item'},el('div',{className:'grow'},t('name',x.g+' · '+x.n,'span'),...(x.chips||[]).map(c=>t('chip',c,'span')),
+    last?t('sub',short(last.d)+' '+last.t+'했어요'):null,el('div',{className:'two'},act('연락'),act('심방'))));
+}
+function newcomers(){
+  return Object.keys(S.groups).sort((a,b)=>a.localeCompare(b,'ko')).flatMap(g=>(reportsOf(g)[0].newc||[]).map(n=>({g,n,key:g+'|'+n})));
+}
+function birthdays(){
+  const found=new Map(),base=new Date(todayIso()+'T12:00');
+  for(const g of Object.keys(S.groups))for(const r of reportsOf(g))for(const s of r.birth||[]){
+    const m=/^(.*) (\d{1,2})\/(\d{1,2})$/.exec(s);if(!m)continue;
+    for(let i=0;i<14;i++){const d=new Date(base);d.setDate(d.getDate()+i);if(d.getMonth()+1===+m[2]&&d.getDate()===+m[3]){found.set(g+'|'+m[1],{i,text:m[2]+'월 '+m[3]+'일 · '+m[1]+' ('+g+')'+(i?'':' — 오늘!')});break}}
+  }
+  return [...found.values()].sort((a,b)=>a.i-b.i);
+}
+// 월별 출석률 = (출석+지각) ÷ (출석+지각+결석)
+function monthly(reports){
+  const m={};for(const r of reports){const k=r.date.slice(0,7),x=m[k]||(m[k]={in:0,all:0});x.in+=r.yes.length+r.late.length;x.all+=r.yes.length+r.late.length+r.no.length}
+  const rows=Object.keys(m).sort().slice(-4).filter(k=>m[k].all).map(k=>{const p=Math.round(m[k].in/m[k].all*100);
+    const bar=el('div',{className:'bar'},el('i'));bar.firstChild.style.width=p+'%';
+    return el('div',{className:'item'},el('div',{className:'grow'},t('',Number(k.slice(5))+'월 · '+p+'%'),bar))});
+  return rows.length?[el('h2',{textContent:'월별 출석 흐름'}),group(rows)]:[];
+}
+const section=(title,rows)=>rows.length?[el('h2',{textContent:title}),group(rows)]:[];
 function main(){
   const groups=Object.keys(S.groups).sort((a,b)=>a.localeCompare(b,'ko')),end=addDays(week,6);
   const inWeek=groups.map(g=>[g,reportsOf(g).filter(r=>r.date>=week&&r.date<=end)]);
   const sent=inWeek.filter(x=>x[1].length),missing=inWeek.filter(x=>!x[1].length).map(x=>x[0]);
   const total=sent.reduce((n,[g,rs])=>{const c=count(rs[0]);return {in:n.in+c.in,all:n.all+c.all}},{in:0,all:0});
-  const care=[];for(const g of groups){const rs=reportsOf(g).filter(r=>r.date<=end);if(rs.length>1)for(const n of rs[0].no)if(rs[1].no.includes(n))care.push(g+' · '+n)}
   const paste=el('textarea',{rows:5,value:draft,ariaLabel:'순장 보고 붙여넣기',placeholder:'순장이 보낸 "[순모임 보고]" 글을 붙여넣으세요. 여러 개를 한 번에 넣어도 돼요.',oninput:()=>draft=paste.value});
   return [el('header',{},el('h1',{textContent:'청년부 순 현황'})),
+    ...section('💛 챙길 사람',careList().map(careRow)),...section('🌱 새가족',newcomers().map(careRow)),...section('🎂 2주 안의 생일',birthdays().map(x=>el('div',{className:'item'},t('',x.text)))),
     paste,btn('📥 보고 담기',take,'pri wide'),t('sub',notice,'p'),
     el('div',{className:'group daybox'},el('div',{className:'dayrow'},el('button',{type:'button',textContent:'◀',ariaLabel:'지난 주',onclick:()=>{week=addDays(week,-7);notice='';render()}}),t('daytext',[week,end].map(s=>Number(s.slice(5,7))+'/'+Number(s.slice(8))).join(' ~ ')),el('button',{type:'button',textContent:'▶',ariaLabel:'다음 주',onclick:()=>{week=addDays(week,7);notice='';render()}})),
       t('daytext',sent.length?'참석 '+total.in+' / '+total.all+'명':'이 주는 보고가 없어요'),
       t('sub','보고한 순 '+sent.length+' / '+groups.length,'p'),week===monday()?null:btn('이번 주로',()=>{week=monday();render()},'wide')),
-    care.length?el('h2',{textContent:'💛 2번 연속 결석'}):null,care.length?group(care.map(c=>el('div',{className:'item'},t('',c)))):null,
     el('h2',{textContent:'순별 보고'}),
     group(sent.map(([g,rs])=>{const r=rs[0],c=count(r);return el('div',{className:'item'},el('div',{className:'grow'},el('button',{type:'button',className:'tap',onclick:()=>{view=g;render();scrollTo(0,0)}},t('name',g+' ›','span'),t('sub',md(r.date)+' · 참석 '+c.in+'/'+c.all+'명')),...detailRows(r)))}),'아직 담은 보고가 없어요.'),
     missing.length?el('h2',{textContent:'아직 보고가 없는 순'}):null,missing.length?group(missing.map(g=>el('div',{className:'item'},el('button',{type:'button',className:'tap',onclick:()=>{view=g;render();scrollTo(0,0)}},t('name',g,'span'))))):null,
+    ...monthly(groups.flatMap(reportsOf)),
     backup()];
 }
 function detail(g){
   const rows=reportsOf(g).map(r=>{const c=count(r);let armed=false;const del=btn('🗑 지우기',()=>{if(!armed){armed=true;del.textContent='한 번 더 누르면 지워요';return}delete S.groups[g][r.date];if(!Object.keys(S.groups[g]).length){delete S.groups[g];view=null}save();render()},'del');
     return el('div',{className:'item'},el('div',{className:'grow'},t('name',md(r.date)+' · 참석 '+c.in+'/'+c.all+'명'),r.yes.length?t('sub','⭕ 출석: '+r.yes.join(', ')):null,...detailRows(r),del))});
-  return [el('header',{},btn('‹ 전체',()=>{view=null;render()})),el('h1',{textContent:g}),group(rows,'기록이 없어요.')];
+  return [el('header',{},btn('‹ 전체',()=>{view=null;render()})),el('h1',{textContent:g}),group(rows,'기록이 없어요.'),...monthly(reportsOf(g))];
 }
 function backup(){
   const box=el('textarea',{rows:3,ariaLabel:'백업 글자',placeholder:'보관해 둔 글자 붙여넣기'}),msg=el('p',{className:'sub',role:'status'});
@@ -221,8 +272,9 @@ function backup(){
       try{await navigator.clipboard.writeText(text);msg.textContent='복사했어요.'}catch(e){box.value=text;box.select();msg.textContent=document.execCommand('copy')?'복사했어요.':'아래 글자를 전체 선택해서 복사해 주세요.'}}),
     box,btn('되살리기',()=>{let d;try{d=JSON.parse(box.value);if(!d.groups||typeof d.groups!=='object')throw 0}catch(e){msg.textContent='글자가 맞지 않아요. 처음부터 끝까지 복사했는지 확인해 주세요.';return}
       if(Object.keys(S.groups).length&&!armed){armed=true;msg.textContent='지금 기록이 바뀌어요. 한 번 더 누르면 진행해요.';return}
-      const clean={};for(const [g,m] of Object.entries(d.groups))for(const r of Object.values(m||{})){const list=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'):[];if(!r||!/^\d{4}-\d\d-\d\d$/.test(r.date))continue;if(!Object.hasOwn(clean,g))clean[g]={};clean[g][r.date]={group:g,date:r.date,yes:list(r.yes),late:list(r.late),no:list(r.no),none:list(r.none),note:String(r.note||''),memos:(Array.isArray(r.memos)?r.memos:[]).filter(x=>x&&x.n).map(x=>({n:String(x.n),t:String(x.t||'')}))}}
-      S={groups:clean};save();notice='되살렸어요.';render()}),msg);
+      const clean={};for(const [g,m] of Object.entries(d.groups))for(const r of Object.values(m||{})){const list=v=>Array.isArray(v)?v.filter(x=>typeof x==='string'):[];if(!r||!/^\d{4}-\d\d-\d\d$/.test(r.date))continue;if(!Object.hasOwn(clean,g))clean[g]={};clean[g][r.date]={group:g,date:r.date,yes:list(r.yes),late:list(r.late),no:list(r.no),none:list(r.none),help:list(r.help),newc:list(r.newc),birth:list(r.birth),note:String(r.note||''),memos:(Array.isArray(r.memos)?r.memos:[]).filter(x=>x&&x.n).map(x=>({n:String(x.n),t:String(x.t||'')}))}}
+      const care={};if(d.care&&typeof d.care==='object')for(const [k,v] of Object.entries(d.care))if(Array.isArray(v))care[k]=v.filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&(x.t==='연락'||x.t==='심방')).map(x=>({t:x.t,d:x.d}));
+      S={groups:clean,care:d.care?care:S.care};save();notice='되살렸어요.';render()}),msg);
 }
 function render(){
   const kakao=/KAKAOTALK/i.test(navigator.userAgent)&&t('notice','카카오톡 안에서는 기록이 사라질 수 있어요. "다른 브라우저로 열기"를 눌러 주세요.');
