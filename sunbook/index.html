@@ -115,6 +115,17 @@ input[type=checkbox]{width:20px;height:20px;margin:0 6px 0 0;vertical-align:midd
 dialog{max-height:calc(100% - 24px);overflow:auto}
 button.ask{background:#f4efff;border-color:#b49ee0;color:#5b3f99;margin-top:8px}
 button.ask[aria-pressed=true]{background:#6b4db3;border-color:#6b4db3;color:#fff;box-shadow:0 4px 0 #4b347f}
+nav button{min-width:0}
+.week{display:flex;gap:4px;margin-top:10px;text-align:center}
+.week div{flex:1;background:#fff;border:2px solid var(--line);border-radius:14px;padding:4px 0;font-size:12px}
+.week div.now{border-color:var(--accent)}
+.week b{display:block;color:#2f8a4a;font-size:10px;letter-spacing:-1px}
+.chapters{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}
+.chapters button{padding:8px 0;box-shadow:none}
+.books{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.books button{font-size:13px;padding:8px 6px;box-shadow:none}
+.bar{height:10px;border-radius:99px;background:#f0e6da;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:#5cb531;border-radius:99px}
 </style>
 <style>
 .church{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 20px 16px;background:linear-gradient(120deg,#1c6fc4,#6a4bb0 60%,#8c4182);color:#fff;border-radius:0 0 26px 26px;border-bottom:4px solid #ffb21a}
@@ -143,9 +154,10 @@ h2::before{content:'✦ ';color:#e59710}
 <button type="button" id="install-btn" class="pri wide" hidden>지금 설치하기</button></div>
 <main id="app"></main>
 <div id="toast" role="status" hidden><span></span><button type="button">되돌리기</button></div>
-<nav aria-label="메뉴"><button id="t0" type="button">🏠<span>오늘</span></button><button id="t1" type="button">🐑<span>순원</span></button><button id="t2" type="button">⛪<span>모임</span></button></nav>
+<nav aria-label="메뉴"><button id="t0" type="button">🏠<span>오늘</span></button><button id="t1" type="button">🐑<span>순원</span></button><button id="t2" type="button">⛪<span>모임</span></button><button id="t3" type="button">📖<span>신앙</span></button></nav>
 <script>
 const $=id=>document.getElementById(id),KEY='sun-book';
+const str=v=>typeof v==='string'?v:'';
 let S={members:[],meetings:{},seen:false,backedUp:''},broken=false,warn='';
 try{const raw=localStorage.getItem(KEY);if(raw){try{Object.assign(S,JSON.parse(raw))}catch(e){broken=true;warn='저장된 기록을 읽지 못했어요. 덮어쓰지 않도록 저장을 멈췄어요.'}}}
 catch(e){broken=true;warn='이 브라우저는 기록을 저장할 수 없어요. Safari나 Chrome으로 열어주세요.'}
@@ -400,21 +412,21 @@ function meeting(){
   return [head('모임'),d,el('p',{className:'sub',textContent:'누르는 대로 저장돼요. 날짜는 자동으로 오늘이에요.'}),S.members.length?el('p',{},all):null,group(rows,'순원을 먼저 추가해 주세요.'),
     S.members.length?field('전체 메모 (선택)',g.note,v=>{g.note=v;keep()},'나눈 주제, 분위기','area'):btn('순원 추가하기',()=>go(1),'pri wide'),actions,history.length?el('h2',{textContent:'지난 모임'}):null,history.length?group(history):null];
 }
-const str=v=>typeof v==='string'?v:'';
 function parseBackup(text){
   const d=JSON.parse(text),list=Array.isArray(d)?d:d.members;
   const members=list.filter(m=>m&&/^p\w+$/.test(m.id)&&str(m.name)).map(m=>({id:m.id,name:m.name,since:str(m.since),g:m.g==='m'||m.g==='f'?m.g:'',nick:str(m.nick),polite:!!m.polite,birth:str(m.birth),event:str(m.event),eventName:str(m.eventName),last:str(m.last),
     info:[m.info,m.tags,m.care,m.contact,m.help,m.memo].map(str).filter(Boolean).join(' / '),
     prayers:(Array.isArray(m.prayers)?m.prayers:[]).filter(q=>q&&str(q.t)).map(q=>({t:q.t,d:str(q.d),done:!!q.done}))}));
-  if(!members.length)throw 0;
+  const faithData=d.faith?fixFaith(d.faith):null;
+  if(!members.length&&!hasFaith(faithData))throw 0;
   const meetings={};for(const [k,v] of Object.entries(d.meetings||{}))if(/^\d{4}-\d\d-\d\d$/.test(k)&&v)meetings[k]={att:v.att||{},memo:v.memo||{},help:v.help||{},note:str(v.note)};
-  return str(d.group)?{members,meetings,group:d.group}:{members,meetings};
+  const out=str(d.group)?{members,meetings,group:d.group}:{members,meetings};if(faithData)out.faith=faithData;return out;
 }
 const steps=list=>el('ol',{className:'group steps'},...list.map(s=>el('li',{textContent:s})));
 function guide(){
   const start=()=>{S.seen=true;save();go(S.members.length?0:1)};
   return [el('header',{},el('h1',{textContent:'이렇게 써요'})),hero(),
-    steps(['"순원"에서 이름을 추가해요. 생일과 기도제목은 천천히 적어도 돼요.','모임이 끝나면 "모임"에서 출석을 누르고, 기억할 것을 한 줄 적어요. 1분이면 돼요.','주중에 "오늘"을 열고, 보이는 사람에게 안부를 보낸 뒤 "연락했어요"를 눌러요.','순원이 기도제목을 카톡으로 보내면, 복사해서 "순원" → "기도제목 한번에 적기"에 붙여넣어요.','목사님께 보고할 때는 "모임" 아래의 "목사님께 보내기"를 눌러 복사해요. 심방이나 상담이 필요한 순원은 "목사님 도움 필요"를 눌러 두세요.']),
+    steps(['"순원"에서 이름을 추가해요. 생일과 기도제목은 천천히 적어도 돼요.','모임이 끝나면 "모임"에서 출석을 누르고, 기억할 것을 한 줄 적어요. 1분이면 돼요.','주중에 "오늘"을 열고, 보이는 사람에게 안부를 보낸 뒤 "연락했어요"를 눌러요.','순원이 기도제목을 카톡으로 보내면, 복사해서 "순원" → "기도제목 한번에 적기"에 붙여넣어요.','목사님께 보고할 때는 "모임" 아래의 "목사님께 보내기"를 눌러 복사해요. 심방이나 상담이 필요한 순원은 "목사님 도움 필요"를 눌러 두세요.','"신앙"에서는 내 기도제목, 말씀 통독, 오늘의 말씀·기도를 챙겨요. 나만 볼 수 있어요.']),
     btn('시작하기',start,'pri wide'),btn('📦 백업하는 법 (기록 지키기)',()=>{S.seen=true;go(0,'backup')},'wide'),
     el('h2',{textContent:'내 기록은 어디에?'}),
     t('sub','지금 쓰는 핸드폰의 이 브라우저에만 저장돼요. 다른 순장은 내 기록을 볼 수 없어요. 실명 대신 별명을 쓰고, 민감한 기도제목은 짧게 적어 주세요.','p'),el('p',{className:'notice',textContent:'아이폰은 오래(7일 이상) 안 열면 기록이 지워질 수 있어요. 처음 적기 전에 Safari의 공유 버튼에서 "홈 화면에 추가"를 하고, 늘 그 아이콘으로 열어 주세요. 브라우저를 섞어 쓰면 기록이 안 보여요.'})];
@@ -424,14 +436,14 @@ function backup(){
   const msg=el('p',{className:'sub',role:'status'});
   const manual=el('textarea',{rows:4,readOnly:true,hidden:true,ariaLabel:'직접 복사할 글자'});
   const out=btn('📋 내 기록 복사하기',async()=>{
-    if(!S.members.length){msg.textContent='아직 복사할 기록이 없어요.';return}
-    const text=JSON.stringify({members:S.members,meetings:S.meetings,group:S.group});
+    if(!S.members.length&&!hasFaith(S.faith)){msg.textContent='아직 복사할 기록이 없어요.';return}
+    const text=JSON.stringify({members:S.members,meetings:S.meetings,group:S.group,faith:S.faith});
     const ok=await copy(text,'복사 완료! 이제 카톡 "나와의 채팅"에 붙여넣고 보내세요.');
     if(!ok){manual.value=text;manual.hidden=false;manual.select();msg.textContent='자동 복사가 안 됐어요. 아래 글자를 길게 눌러 "전체 선택" 후 복사해 주세요. 아직 백업 전이에요.';return}
     manual.hidden=true;S.backedUp=today();save();msg.textContent='마지막 복사: '+S.backedUp},'pri wide');
   let armed=false;const restore=btn('이 글자로 기록 되살리기',()=>{
     let data;try{data=parseBackup(box.value)}catch(e){msg.textContent='글자가 맞지 않아요. 처음부터 끝까지 빠짐없이 복사했는지 확인해 주세요.';return}
-    if(S.members.length&&!armed){armed=true;msg.textContent='지금 있는 '+S.members.length+'명 기록이 바뀌어요. 한 번 더 누르면 진행해요.';return}
+    if((S.members.length||hasFaith(S.faith))&&!armed){armed=true;msg.textContent='지금 있는 기록(순원 '+S.members.length+'명)이 바뀌어요. 한 번 더 누르면 진행해요.';return}
     Object.assign(S,data);S.seen=true;save();go(0);say('기록을 되살렸어요.')},'wide');
   return [el('header',{},btn('‹ 돌아가기',()=>go(tab))),el('h1',{textContent:'기록 지키기'}),
     t('sub','백업은 내 기록을 긴 글자로 바꿔 따로 보관해 두는 거예요. 핸드폰을 바꾸거나 기록이 지워졌을 때, 그 글자를 붙여넣으면 다시 살아나요. 글자가 이상해 보여도 정상이에요.','p'),
@@ -439,17 +451,83 @@ function backup(){
     steps(['아래 "내 기록 복사하기"를 눌러요.','카카오톡에서 "나와의 채팅"을 열어요.','입력칸을 길게 눌러 "붙여넣기" 하고 보내면 끝이에요.']),out,manual,
     el('h2',{textContent:'② 되살리기 (필요할 때만)'}),
     steps(['카톡 "나와의 채팅"에서 가장 최근에 보낸 긴 글자를 길게 눌러 "복사"해요. 글이 접혀 있으면 "전체보기"로 연 뒤 전체를 복사해요.','홈 화면의 순장 수첩 아이콘을 열고 이 화면으로 와요.','아래 칸에 붙여넣고 "기록 되살리기"를 눌러요.']),box,restore,msg,
-    el('p',{className:'notice',textContent:'이 글자에는 순원들의 기도제목이 그대로 담겨 있어요. 다른 사람에게 보내지 마세요.'})];
+    el('p',{className:'notice',textContent:'이 글자에는 순원들의 기도제목과 나의 신앙 기록이 그대로 담겨 있어요. 다른 사람에게 보내지 마세요.'})];
+}
+// ---- 나의 신앙 (이 핸드폰에만 저장, 목사님 보고에는 들어가지 않음) ----
+const BOOKS='창세기50,출애굽기40,레위기27,민수기36,신명기34,여호수아24,사사기21,룻기4,사무엘상31,사무엘하24,열왕기상22,열왕기하25,역대상29,역대하36,에스라10,느헤미야13,에스더10,욥기42,시편150,잠언31,전도서12,아가8,이사야66,예레미야52,예레미야애가5,에스겔48,다니엘12,호세아14,요엘3,아모스9,오바댜1,요나4,미가7,나훔3,하박국3,스바냐3,학개2,스가랴14,말라기4,마태복음28,마가복음16,누가복음24,요한복음21,사도행전28,로마서16,고린도전서16,고린도후서13,갈라디아서6,에베소서6,빌립보서4,골로새서4,데살로니가전서5,데살로니가후서3,디모데전서6,디모데후서4,디도서3,빌레몬서1,히브리서13,야고보서5,베드로전서5,베드로후서3,요한1서5,요한2서1,요한3서1,유다서1,요한계시록22'.split(',').map(s=>{const m=/^(.*?)(\d+)$/.exec(s);return m[1]==='요한'?{n:'요한'+s.slice(2,4),c:+s.slice(4)}:{n:m[1],c:+m[2]}});
+const TOTAL=BOOKS.reduce((n,b)=>n+b.c,0);
+let fv='main',book=0,drafts={pray:'',note:'',ref:''};
+function fixFaith(f){f=f&&typeof f==='object'?f:{};const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{},arr=v=>Array.isArray(v)?v:[];
+  return {prayers:arr(f.prayers).filter(q=>q&&str(q.t)).map(q=>({t:q.t,d:str(q.d),done:str(q.done)})),read:Object.fromEntries(Object.entries(obj(f.read)).filter(([k,v])=>BOOKS[k]&&str(v))),
+    last:Array.isArray(f.last)&&BOOKS[f.last[0]]?[+f.last[0],+f.last[1]||0]:null,rounds:+f.rounds||0,days:Object.fromEntries(Object.entries(obj(f.days)).filter(([k,v])=>/^\d{4}-\d\d-\d\d$/.test(k)&&str(v))),
+    notes:arr(f.notes).filter(x=>x&&str(x.t)).map(x=>({d:str(x.d),ref:str(x.ref),t:x.t})),prayed:str(f.prayed)}}
+const hasFaith=f=>!!(f&&(f.prayers.length||f.notes.length||f.rounds||Object.keys(f.read).length||Object.keys(f.days).length));
+const chapters=b=>{const s=new Set();for(const part of (S.faith.read[b]||'').split(',')){const [x,y]=part.split('-').map(Number);if(x)for(let i=x;i<=Math.min(y||x,BOOKS[b].c);i++)s.add(i)}return s};
+function setChapters(b,s){const a=[...s].sort((x,y)=>x-y),out=[];for(let i=0;i<a.length;i++){let j=i;while(a[j+1]===a[j]+1)j++;out.push(i===j?a[i]:a[i]+'-'+a[j]);i=j}if(out.length)S.faith.read[b]=out.join(',');else delete S.faith.read[b]}
+const readCount=()=>BOOKS.reduce((n,x,b)=>n+chapters(b).size,0);
+function mark(kind,on){const d=today(),set=new Set((S.faith.days[d]||'').split(''));on?set.add(kind):set.delete(kind);if(set.size)S.faith.days[d]=[...set].join('');else delete S.faith.days[d];
+  for(const k of Object.keys(S.faith.days).sort().slice(0,-60))delete S.faith.days[k]}
+// 마지막으로 읽은 장 다음의 안 읽은 장
+function nextChapter(){
+  const all=BOOKS.flatMap((x,b)=>Array.from({length:x.c},(_,i)=>[b,i+1]));
+  const at=S.faith.last?all.findIndex(([b,c])=>b===S.faith.last[0]&&c===S.faith.last[1]):-1,sets=BOOKS.map((x,b)=>chapters(b));
+  for(let i=1;i<=all.length;i++){const [b,c]=all[(at+i)%all.length];if(!sets[b].has(c))return [b,c]}
+  return null;
+}
+function readChapter(b,c,on){const s=chapters(b);on?s.add(c):s.delete(c);setChapters(b,s);if(on){S.faith.last=[b,c];mark('w',true)}save()}
+const progress=()=>{const n=readCount(),p=Math.floor(n/TOTAL*100),bar=el('div',{className:'bar'},el('i'));bar.firstChild.style.width=n/TOTAL*100+'%';
+  return el('div',{},t('sub',n+' / '+TOTAL+'장 ('+p+'%)'+(S.faith.rounds?' · 통독 '+S.faith.rounds+'번 완료':'')),bar)};
+function bibleScreen(){
+  const b=BOOKS[book],s=chapters(book);
+  if(fv==='chapters'){
+    const cells=Array.from({length:b.c},(_,i)=>{const c=i+1,x=btn(String(c),()=>{readChapter(book,c,!s.has(c));render()});x.setAttribute('aria-pressed',s.has(c));return x});
+    return [el('header',{},btn('‹ 성경 목록',()=>{fv='bible';render();scrollTo(0,0)})),el('h1',{textContent:b.n}),t('sub','읽은 장을 누르면 색이 칠해져요. 다시 누르면 지워져요.','p'),el('div',{className:'chapters'},...cells),
+      btn(s.size===b.c?'전부 지우기':'이 책 전부 읽음',()=>{setChapters(book,new Set(s.size===b.c?[]:Array.from({length:b.c},(_,i)=>i+1)));if(s.size!==b.c){S.faith.last=[book,b.c];mark('w',true)}save();render()},'wide')];
+  }
+  const list=(from,to)=>el('div',{className:'books'},...BOOKS.slice(from,to).map((x,i)=>{const n=chapters(from+i).size,y=btn(x.n+(n===x.c?' ✓':n?' '+n+'/'+x.c:''),()=>{book=from+i;fv='chapters';render();scrollTo(0,0)});y.setAttribute('aria-pressed',n===x.c);return y}));
+  let armed=false;const again=btn('🎉 통독 완료! 새로 시작하기',()=>{if(!armed){armed=true;again.textContent='한 번 더 누르면 처음부터 다시 시작해요';return}S.faith.rounds++;S.faith.read={};S.faith.last=null;save();render()},'wide pri');
+  return [el('header',{},btn('‹ 나의 신앙',()=>{fv='main';render();scrollTo(0,0)})),el('h1',{textContent:'말씀 통독'}),progress(),readCount()===TOTAL?again:null,el('h2',{textContent:'구약'}),list(0,39),el('h2',{textContent:'신약'}),list(39,66)];
+}
+function faith(){
+  if(fv!=='main')return bibleScreen();
+  const f=S.faith,d=today(),done=f.days[d]||'';
+  const checks=el('div',{className:'seg'},...[['w','📖 말씀'],['p','🙏 기도'],['m','🌿 묵상']].map(([k,s])=>{const b=btn(s,()=>{mark(k,!done.includes(k));save();render()},'ok');b.setAttribute('aria-pressed',done.includes(k));return b}));
+  const mon=new Date(monday()+'T12:00'),week=el('div',{className:'week'},...'월화수목금토일'.split('').map((w,i)=>{const x=new Date(mon);x.setDate(x.getDate()+i);const v=f.days[iso(x)]||'';return el('div',{className:iso(x)===d?'now':''},el('span',{textContent:w}),el('b',{textContent:v?'●'.repeat(v.length):'·'}))}));
+  // 오늘 기도할 순원: 하루에 한 명씩 돌아가며
+  const people=[...S.members].sort((a,b)=>a.id.localeCompare(b.id)),who=people.length?people[Math.floor(Date.parse(d)/864e5)%people.length]:null;
+  let pray=null;
+  if(who){const qs=who.prayers.filter(q=>!q.done),ok=btn(f.prayed===d?'✓ 기도했어요':'기도했어요',()=>{f.prayed=f.prayed===d?'':d;if(f.prayed)mark('p',true);save();render()},'small ok');ok.setAttribute('aria-pressed',f.prayed===d);
+    pray=group([el('div',{className:'item'},face(who),el('div',{className:'grow'},t('name',who.name,'span'),...(qs.length?qs.slice(0,3).map(q=>t('','· '+q.t)):[t('sub','적어 둔 기도제목이 없어도 이름으로 기도해 주세요.')]),ok))])}
+  const nx=nextChapter();
+  const bible=group([el('div',{className:'item'},el('div',{className:'grow'},t('name',nx?'다음: '+BOOKS[nx[0]].n+' '+nx[1]+'장':'통독을 마쳤어요 🎉','span'),progress())),
+    el('div',{className:'item'},el('div',{className:'grow'},el('div',{className:'two'},nx?btn('✓ 읽었어요',()=>{readChapter(nx[0],nx[1],true);render();say(BOOKS[nx[0]].n+' '+nx[1]+'장 읽음',()=>{readChapter(nx[0],nx[1],false);render()})},'ok'):null,btn('장 고르기',()=>{fv='bible';render();scrollTo(0,0)}))))]);
+  const np=el('input',{placeholder:'새 기도제목',maxLength:120,ariaLabel:'나의 새 기도제목',value:drafts.pray,oninput:()=>drafts.pray=np.value});
+  const rows=[...f.prayers].sort((a,b)=>!!a.done-!!b.done).map(q=>{let armed=false;
+    const edit=btn('✏️ 고치기',e=>{const i=el('input',{value:q.t,maxLength:120,ariaLabel:'기도제목 고치기',onchange:()=>{const v=i.value.trim();if(v){q.t=v;save()}setTimeout(render)}});e.target.closest('.item').querySelector('.ptext').replaceWith(i);i.focus()},'small edit');
+    const del=btn('🗑 지우기',()=>{if(!armed){armed=true;del.textContent='한 번 더';return}f.prayers=f.prayers.filter(x=>x!==q);save();render()},'small del');
+    return el('div',{className:'item'},el('div',{className:'grow'},t('ptext'+(q.done?' done':''),q.t),t('sub',q.d+(q.done?' · '+q.done+' 응답':'')),el('div',{className:'two'},btn(q.done?'↩ 되돌리기':'🙌 응답',()=>{q.done=q.done?'':today();save();render()},'small '+(q.done?'undo':'ok')),edit,del)))});
+  const ref=el('input',{placeholder:'본문 (선택) 예) 요 15:5',maxLength:30,ariaLabel:'본문',value:drafts.ref,oninput:()=>drafts.ref=ref.value});
+  const note=el('textarea',{rows:2,placeholder:'오늘 마음에 남은 말씀이나 감사한 일',maxLength:300,ariaLabel:'한 줄 기록',value:drafts.note,oninput:()=>drafts.note=note.value});
+  const notes=f.notes.slice(0,10).map(x=>{let armed=false;const del=btn('🗑',()=>{if(!armed){armed=true;del.textContent='한 번 더';return}f.notes=f.notes.filter(y=>y!==x);save();render()},'small del');
+    return el('div',{className:'item'},el('div',{className:'grow'},t('sub',x.d+(x.ref?' · '+x.ref:'')),t('',x.t)),del)});
+  return [head('나의 신앙'),t('sub','나만 볼 수 있어요. 목사님 보고에는 들어가지 않아요.','p'),
+    el('h2',{textContent:'오늘'}),checks,week,
+    el('h2',{textContent:'말씀 통독'}),bible,
+    who?el('h2',{textContent:'오늘 기도해 줄 순원'}):null,pray,
+    el('h2',{textContent:'나의 기도제목'}),el('form',{className:'add',onsubmit:e=>{e.preventDefault();const v=np.value.trim();if(!v)return;f.prayers.unshift({t:v,d:today(),done:''});drafts.pray='';save();render()}},np,el('button',{type:'submit',textContent:'추가'})),el('p'),group(rows,'순장인 나를 위한 기도제목도 적어 보세요.'),
+    el('h2',{textContent:'말씀·감사 한 줄'}),ref,note,btn('기록하기',()=>{const v=note.value.trim();if(!v){note.focus();return}f.notes.unshift({d:today(),ref:ref.value.trim(),t:v});drafts.note=drafts.ref='';save();render()},'wide'),
+    notes.length?el('p'):null,notes.length?group(notes):null,f.notes.length>10?t('sub','최근 10개만 보여요. 지난 기록은 백업에 함께 담겨요.','p'):null];
 }
 function render(){
   const p=tab===1&&S.members.find(x=>x.id===view);
-  const screen=view==='backup'?backup():view==='guide'||!S.seen?guide():view==='prayers'?prayerList():view==='bulk'?bulk():p?person(p):[home,members,meeting][tab]();
+  const screen=view==='backup'?backup():view==='guide'||!S.seen?guide():view==='prayers'?prayerList():view==='bulk'?bulk():p?person(p):[home,members,meeting,faith][tab]();
   const kakao=/KAKAOTALK/i.test(navigator.userAgent)&&t('notice','카카오톡 안에서는 기록이 사라질 수 있어요. 메뉴에서 "다른 브라우저로 열기"를 누른 뒤 적어 주세요.');
   const w=t('notice',warn);w.id='warn';w.hidden=!warn;
   $('app').replaceChildren(...[kakao,w,...screen].filter(Boolean));
-  [0,1,2].forEach(n=>$('t'+n).setAttribute('aria-pressed',n===tab&&view!=='guide'&&view!=='backup'));
+  [0,1,2,3].forEach(n=>$('t'+n).setAttribute('aria-pressed',n===tab&&view!=='guide'&&view!=='backup'));
 }
-[0,1,2].forEach(n=>$('t'+n).onclick=()=>{S.seen=true;save();if(n===2)date=today();go(n)});
+[0,1,2,3].forEach(n=>$('t'+n).onclick=()=>{S.seen=true;save();if(n===2)date=today();if(n===3)fv='main';go(n)});
+S.faith=fixFaith(S.faith);
 let seenDay=today();
 document.addEventListener('visibilitychange',()=>{if(document.hidden||today()===seenDay)return;if(date===seenDay)date=today();seenDay=today();if(view!=='bulk'&&view!=='backup')render()});
 render();
