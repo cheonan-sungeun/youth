@@ -162,7 +162,7 @@ h2::before{content:'✦ ';color:#e59710}
 <button type="button" id="install-btn" class="pri wide" hidden>지금 설치하기</button></div>
 <main id="app"></main>
 <div id="toast" role="status" hidden><span></span><button type="button">되돌리기</button></div>
-<nav aria-label="메뉴"><button id="t0" type="button">🏠<span>오늘</span></button><button id="t1" type="button">🐑<span>순원</span></button><button id="t2" type="button">⛪<span>모임</span></button><button id="t3" type="button">📖<span>신앙</span></button></nav>
+<nav aria-label="메뉴"><button id="t0" type="button">🏠<span>오늘</span></button><button id="t1" type="button">🐑<span>순원</span></button><button id="t2" type="button">⛪<span>모임</span></button><button id="t3" type="button">📖<span>닮아가기</span></button></nav>
 <script>
 const $=id=>document.getElementById(id),KEY='sun-book';
 const str=v=>typeof v==='string'?v:'';
@@ -434,7 +434,7 @@ const steps=list=>el('ol',{className:'group steps'},...list.map(s=>el('li',{text
 function guide(){
   const start=()=>{S.seen=true;save();go(S.members.length?0:1)};
   return [el('header',{},el('h1',{textContent:'이렇게 써요'})),hero(),
-    steps(['"순원"에서 이름을 추가해요. 생일과 기도제목은 천천히 적어도 돼요.','모임이 끝나면 "모임"에서 출석을 누르고, 기억할 것을 한 줄 적어요. 1분이면 돼요.','주중에 "오늘"을 열고, 보이는 사람에게 안부를 보낸 뒤 "연락했어요"를 눌러요.','순원이 기도제목을 카톡으로 보내면, 복사해서 "순원" → "기도제목 한번에 적기"에 붙여넣어요.','목사님께 보고할 때는 "모임" 아래의 "목사님께 보내기"를 눌러 복사해요. 심방이나 상담이 필요한 순원은 "목사님 도움 필요"를 눌러 두세요.','"신앙"에서는 내 기도제목, 말씀 통독, 오늘의 말씀·기도를 챙겨요. 나만 볼 수 있어요.']),
+    steps(['"순원"에서 이름을 추가해요. 생일과 기도제목은 천천히 적어도 돼요.','모임이 끝나면 "모임"에서 출석을 누르고, 기억할 것을 한 줄 적어요. 1분이면 돼요.','주중에 "오늘"을 열고, 보이는 사람에게 안부를 보낸 뒤 "연락했어요"를 눌러요.','순원이 기도제목을 카톡으로 보내면, 복사해서 "순원" → "기도제목 한번에 적기"에 붙여넣어요.','목사님께 보고할 때는 "모임" 아래의 "목사님께 보내기"를 눌러 복사해요. 심방이나 상담이 필요한 순원은 "목사님 도움 필요"를 눌러 두세요.','"닮아가기"에서는 내 기도제목, 말씀 통독, 오늘의 말씀·기도를 챙겨요. 나만 볼 수 있어요.']),
     btn('시작하기',start,'pri wide'),btn('📦 백업하는 법 (기록 지키기)',()=>{S.seen=true;go(0,'backup')},'wide'),
     el('h2',{textContent:'내 기록은 어디에?'}),
     t('sub','지금 쓰는 핸드폰의 이 브라우저에만 저장돼요. 다른 순장은 내 기록을 볼 수 없어요. 실명 대신 별명을 쓰고, 민감한 기도제목은 짧게 적어 주세요.','p'),el('p',{className:'notice',textContent:'아이폰은 오래(7일 이상) 안 열면 기록이 지워질 수 있어요. 처음 적기 전에 Safari의 공유 버튼에서 "홈 화면에 추가"를 하고, 늘 그 아이콘으로 열어 주세요. 브라우저를 섞어 쓰면 기록이 안 보여요.'})];
@@ -459,9 +459,9 @@ function backup(){
     steps(['아래 "내 기록 복사하기"를 눌러요.','카카오톡에서 "나와의 채팅"을 열어요.','입력칸을 길게 눌러 "붙여넣기" 하고 보내면 끝이에요.']),out,manual,
     el('h2',{textContent:'② 되살리기 (필요할 때만)'}),
     steps(['카톡 "나와의 채팅"에서 가장 최근에 보낸 긴 글자를 길게 눌러 "복사"해요. 글이 접혀 있으면 "전체보기"로 연 뒤 전체를 복사해요.','홈 화면의 순장 수첩 아이콘을 열고 이 화면으로 와요.','아래 칸에 붙여넣고 "기록 되살리기"를 눌러요.']),box,restore,msg,
-    el('p',{className:'notice',textContent:'이 글자에는 순원들의 기도제목과 나의 신앙 기록이 그대로 담겨 있어요. 다른 사람에게 보내지 마세요.'})];
+    el('p',{className:'notice',textContent:'이 글자에는 순원들의 기도제목과 예수님 닮아가기 기록이 그대로 담겨 있어요. 다른 사람에게 보내지 마세요.'})];
 }
-// ---- 나의 신앙 (이 핸드폰에만 저장, 목사님 보고에는 들어가지 않음) ----
+// ---- 예수님 닮아가기 (이 핸드폰에만 저장, 목사님 보고에는 들어가지 않음) ----
 const BOOKS='창세기50,출애굽기40,레위기27,민수기36,신명기34,여호수아24,사사기21,룻기4,사무엘상31,사무엘하24,열왕기상22,열왕기하25,역대상29,역대하36,에스라10,느헤미야13,에스더10,욥기42,시편150,잠언31,전도서12,아가8,이사야66,예레미야52,예레미야애가5,에스겔48,다니엘12,호세아14,요엘3,아모스9,오바댜1,요나4,미가7,나훔3,하박국3,스바냐3,학개2,스가랴14,말라기4,마태복음28,마가복음16,누가복음24,요한복음21,사도행전28,로마서16,고린도전서16,고린도후서13,갈라디아서6,에베소서6,빌립보서4,골로새서4,데살로니가전서5,데살로니가후서3,디모데전서6,디모데후서4,디도서3,빌레몬서1,히브리서13,야고보서5,베드로전서5,베드로후서3,요한1서5,요한2서1,요한3서1,유다서1,요한계시록22'.split(',').map(s=>{const m=/^(.*?)(\d+)$/.exec(s);return m[1]==='요한'?{n:'요한'+s.slice(2,4),c:+s.slice(4)}:{n:m[1],c:+m[2]}});
 const TOTAL=BOOKS.reduce((n,b)=>n+b.c,0);
 let fv='main',book=0,drafts={pray:'',note:'',ref:''};
@@ -494,7 +494,7 @@ function bibleScreen(){
   }
   const list=(from,to)=>el('div',{className:'books'},...BOOKS.slice(from,to).map((x,i)=>{const n=chapters(from+i).size,y=btn(x.n+(n===x.c?' ✓':n?' '+n+'/'+x.c:''),()=>{book=from+i;fv='chapters';render();scrollTo(0,0)});y.setAttribute('aria-pressed',n===x.c);return y}));
   let armed=false;const again=btn('🎉 통독 완료! 새로 시작하기',()=>{if(!armed){armed=true;again.textContent='한 번 더 누르면 처음부터 다시 시작해요';return}S.faith.rounds++;S.faith.read={};S.faith.last=null;save();render()},'wide pri');
-  return [el('header',{},btn('‹ 나의 신앙',()=>{fv='main';render();scrollTo(0,0)})),el('h1',{textContent:'말씀 통독'}),progress(),readCount()===TOTAL?again:null,el('h2',{textContent:'구약'}),list(0,39),el('h2',{textContent:'신약'}),list(39,66)];
+  return [el('header',{},btn('‹ 돌아가기',()=>{fv='main';render();scrollTo(0,0)})),el('h1',{textContent:'말씀 통독'}),progress(),readCount()===TOTAL?again:null,el('h2',{textContent:'구약'}),list(0,39),el('h2',{textContent:'신약'}),list(39,66)];
 }
 function faith(){
   if(fv!=='main')return bibleScreen();
@@ -518,7 +518,7 @@ function faith(){
   const note=el('textarea',{rows:2,placeholder:'오늘 마음에 남은 말씀이나 감사한 일',maxLength:300,ariaLabel:'한 줄 기록',value:drafts.note,oninput:()=>drafts.note=note.value});
   const notes=f.notes.slice(0,10).map(x=>{let armed=false;const del=btn('🗑',()=>{if(!armed){armed=true;del.textContent='한 번 더';return}f.notes=f.notes.filter(y=>y!==x);save();render()},'small del');
     return el('div',{className:'item'},el('div',{className:'grow'},t('sub',x.d+(x.ref?' · '+x.ref:'')),t('',x.t)),del)});
-  return [head('나의 신앙'),t('sub','나만 볼 수 있어요. 목사님 보고에는 들어가지 않아요.','p'),
+  return [head('예수님 닮아가기'),t('sub','나만 볼 수 있어요. 목사님 보고에는 들어가지 않아요.','p'),
     el('h2',{textContent:'오늘'}),checks,week,
     el('h2',{textContent:'말씀 통독'}),bible,
     who?el('h2',{textContent:'오늘 기도해 줄 순원'}):null,pray,
