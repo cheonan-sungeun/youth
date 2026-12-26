@@ -134,6 +134,8 @@ button.kind-p[aria-pressed=true]{background:#7650bd;border-color:#7650bd;color:#
 button.kind-m[aria-pressed=true]{background:#c9820f;border-color:#c9820f;color:#fff;box-shadow:0 4px 0 #8f5b07}
 .week i{font-style:normal}
 .week i.kind-w{color:#2476c9}.week i.kind-p{color:#7650bd}.week i.kind-m{color:#c9820f}
+.foot{margin-top:22px;align-items:stretch}
+.foot .pri{flex:2}
 </style>
 <style>
 .church{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 20px 16px;background:linear-gradient(120deg,#1c6fc4,#6a4bb0 60%,#8c4182);color:#fff;border-radius:0 0 26px 26px;border-bottom:4px solid #ffb21a}
@@ -341,13 +343,13 @@ function person(p){
     return el('div',{className:'two'},edit,del)};
   const prayers=p.prayers.map(q=>el('div',{className:'item'},el('div',{className:'grow'},t('ptext'+(q.done?' done':''),q.t),dateInput(q.d,'기도제목 날짜',v=>{q.d=v;save()}),q.done?t('sub','응답'):null,tools(q)),btn(q.done?'↩ 되돌리기':'🙌 응답',()=>{q.done=!q.done;save();render()},q.done?'undo':'ok')));
   const notes=past().filter(d=>S.meetings[d].att[p.id]||S.meetings[d].memo[p.id]).slice(0,8).map(d=>el('div',{className:'item'},el('div',{className:'grow'},t('sub',d+(S.meetings[d].att[p.id]?' · '+{o:'출석',l:'지각',x:'결석'}[S.meetings[d].att[p.id]]:'')),t('',S.meetings[d].memo[p.id]||''))));
-  let armed=false;const del=btn('이 순원 삭제',()=>{if(!armed){armed=true;del.textContent='한 번 더 누르면 삭제돼요';return}S.members=S.members.filter(x=>x!==p);for(const g of Object.values(S.meetings)){delete g.att[p.id];delete g.memo[p.id];if(g.help)delete g.help[p.id]}save();go(1)},'wide del');
+  let armed=false;const del=btn('이 순원 삭제',()=>{if(!armed){armed=true;del.textContent='한 번 더 누르면 삭제돼요';return}S.members=S.members.filter(x=>x!==p);for(const g of Object.values(S.meetings)){delete g.att[p.id];delete g.memo[p.id];if(g.help)delete g.help[p.id]}save();go(1)},'del');
   const more=el('details',{open:!!(p.birth||p.event||p.info)},el('summary',{textContent:'➕ 이름 · 생일 · 중요한 일 적기'}),
     field('이름',p.name,v=>{if(v.trim())p.name=v.trim()}),field('인사말에서 부르는 이름 (비우면 이름 그대로)',p.nick,v=>p.nick=v.trim(),'예) 서연'),birthField(p),field('중요한 일',p.eventName,v=>p.eventName=v,'예) 면접, 시험'),field('그 날짜',p.event,v=>p.event=v,'','date'),
     field('알아두면 좋은 것',p.info,v=>p.info=v,'예) 답장이 느린 편, 취업 질문은 조심','area'));
   return [el('header',{},btn('‹ 순원',()=>go(1))),el('header',{},el('h1',{textContent:p.name}),face(p)),t('sub',ago(p)+attendance(p.id),'p'),genderPick(p),newcomer(p),el('label',{textContent:'마지막 연락한 날'},dateInput(p.last,'마지막 연락한 날',v=>{p.last=v;save();render()})),btn('오늘 연락했어요',()=>contacted(p),'pri wide'),btn('💌 인사말 보기',()=>greet(p),'wide'),
     el('h2',{textContent:'기도제목'}),el('form',{className:'add',onsubmit:e=>{e.preventDefault();const v=np.value.trim();if(!v)return;p.prayers.unshift({t:v,d:today(),done:false});save();render()}},np,el('button',{type:'submit',textContent:'추가'})),
-    el('p'),prayers.length?group(prayers):null,more,notes.length?el('h2',{textContent:'모임에서 적은 것'}):null,notes.length?group(notes):null,del];
+    el('p'),prayers.length?group(prayers):null,more,notes.length?el('h2',{textContent:'모임에서 적은 것'}):null,notes.length?group(notes):null,el('div',{className:'two foot'},btn('✓ 저장하고 순원 목록으로',()=>go(1),'pri'),del)];
 }
 function birthSoon(v,from){
   const m=parseBirth(v);if(!m)return'';
