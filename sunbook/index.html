@@ -126,6 +126,14 @@ nav button{min-width:0}
 .books button{font-size:13px;padding:8px 6px;box-shadow:none}
 .bar{height:10px;border-radius:99px;background:#f0e6da;margin-top:6px;overflow:hidden}
 .bar i{display:block;height:100%;background:#5cb531;border-radius:99px}
+button.kind-w{background:#e7f2ff;border-color:#6fa8e8;color:#1c5a9c}
+button.kind-p{background:#f3ecff;border-color:#a98be0;color:#5b3a9e}
+button.kind-m{background:#fff3da;border-color:#e6ad45;color:#8a5600}
+button.kind-w[aria-pressed=true]{background:#2476c9;border-color:#2476c9;color:#fff;box-shadow:0 4px 0 #17528f}
+button.kind-p[aria-pressed=true]{background:#7650bd;border-color:#7650bd;color:#fff;box-shadow:0 4px 0 #533687}
+button.kind-m[aria-pressed=true]{background:#c9820f;border-color:#c9820f;color:#fff;box-shadow:0 4px 0 #8f5b07}
+.week i{font-style:normal}
+.week i.kind-w{color:#2476c9}.week i.kind-p{color:#7650bd}.week i.kind-m{color:#c9820f}
 </style>
 <style>
 .church{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 20px 16px;background:linear-gradient(120deg,#1c6fc4,#6a4bb0 60%,#8c4182);color:#fff;border-radius:0 0 26px 26px;border-bottom:4px solid #ffb21a}
@@ -491,8 +499,8 @@ function bibleScreen(){
 function faith(){
   if(fv!=='main')return bibleScreen();
   const f=S.faith,d=today(),done=f.days[d]||'';
-  const checks=el('div',{className:'seg'},...[['w','📖 말씀'],['p','🙏 기도'],['m','🌿 묵상']].map(([k,s])=>{const b=btn(s,()=>{mark(k,!done.includes(k));save();render()},'ok');b.setAttribute('aria-pressed',done.includes(k));return b}));
-  const mon=new Date(monday()+'T12:00'),week=el('div',{className:'week'},...'월화수목금토일'.split('').map((w,i)=>{const x=new Date(mon);x.setDate(x.getDate()+i);const v=f.days[iso(x)]||'';return el('div',{className:iso(x)===d?'now':''},el('span',{textContent:w}),el('b',{textContent:v?'●'.repeat(v.length):'·'}))}));
+  const checks=el('div',{className:'seg'},...[['w','📖 말씀'],['p','🙏 기도'],['m','🌿 묵상']].map(([k,s])=>{const b=btn(s,()=>{mark(k,!done.includes(k));save();render()},'kind-'+k);b.setAttribute('aria-pressed',done.includes(k));return b}));
+  const mon=new Date(monday()+'T12:00'),week=el('div',{className:'week'},...'월화수목금토일'.split('').map((w,i)=>{const x=new Date(mon);x.setDate(x.getDate()+i);const v=f.days[iso(x)]||'';return el('div',{className:iso(x)===d?'now':''},el('span',{textContent:w}),el('b',{},...(v?[...'wpm'].filter(k=>v.includes(k)).map(k=>el('i',{className:'kind-'+k,textContent:'●'})):['·'])))}));
   // 오늘 기도할 순원: 하루에 한 명씩 돌아가며
   const people=[...S.members].sort((a,b)=>a.id.localeCompare(b.id)),who=people.length?people[Math.floor(Date.parse(d)/864e5)%people.length]:null;
   let pray=null;
